@@ -45,9 +45,5 @@ function add(i){const size=document.getElementById("size-"+i).value;if(available
 function removeItem(i){cart.splice(i,1);updateCart()}
 function openCart(){document.getElementById("drawer").classList.add("open")}function closeCart(){document.getElementById("drawer").classList.remove("open")}
 function checkout(){alert("A loja está na primeira etapa. Vamos configurar o checkout seguro do Mercado Pago antes de receber pagamentos.");}
+function updateCart(){document.getElementById("count").textContent=cart.length;document.getElementById("cartitems").innerHTML=cart.length?cart.map((x,i)=>'<div class="cartrow"><span>'+x.n+'<br>Tamanho: '+x.size+'<br><b>'+money(x.p)+'</b></span><button class="remove" onclick="removeItem('+i+')">Remover</button></div>').join(""):'<p>Sua sacola está vazia.</p>';const subtotal=cart.reduce((s,x)=>s+x.p,0);const freight=cart.length?10:0;document.getElementById("shipping").textContent=money(freight);document.getElementById("total").textContent="Total: "+money(subtotal+freight)}
 render();updateCart();
-</script></body></htmlfunction updateCart(){document.getElementById("count").textContent=cart.length;document.getElementById("cartitems").innerHTML=cart.length?cart.map((x,i)=>'<div class="cartrow"><span>'+x.n+'<br>Tamanho: '+x.size+'<br><b>'+money(x.p)+'</b></span><button class="remove" onclick="removeItem('+i+')">Remover</button></div>').join(""):'<p>Sua sacola está vazia.</p>';const subtotal=cart.reduce((s,x)=>s+x.p,0);const freight=cart.length?10:0;document.getElementById("shipping").textContent=money(freight);document.getElementById("total").textContent="Total: "+money(subtotal+freight)}
-function openCart(){document.getElementById("drawer").classList.add("open")}function closeCart(){document.getElementById("drawer").classList.remove("open")}
-function checkout(){alert("A loja está na primeira etapa. Vamos configurar o checkout seguro do Mercado Pago antes de receber pagamentos.");}
-render();updateCart();
-</script></body></html>
