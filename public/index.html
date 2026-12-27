@@ -71,11 +71,16 @@ async function checkout(){
     onSubmit:async(formData)=>{
      status.textContent="Enviando pagamento ao Mercado Pago...";
      const items=cart.map(item=>({id:products[item.i].id,quantity:1}));
-     const response=await fetch(testMode?"/api/test_payment":"/api/process_payment",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...formData,items})});
-     const result=await response.json();
-     if(!response.ok) throw new Error(result.details||result.error||"Não foi possível processar o pagamento.");
-     status.textContent="Pagamento: "+result.status+" ("+result.status_detail+"). "+result.message+"\nNúmero: "+result.id;
-     if(result.status==="approved"){cart=[];updateCart();}
+     try{
+      const response=await fetch(testMode?"/api/test_payment":"/api/process_payment",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...formData,items})});
+      let result={};try{result=await response.json();}catch{}
+      if(!response.ok) throw new Error(result.details||result.error||("Erro HTTP "+response.status+" ao processar pagamento."));
+      status.textContent="Pagamento: "+(result.status||"sem status")+" ("+(result.status_detail||"") + "). "+(result.message||"Resposta recebida.")+"\\nNúmero: "+(result.id||"não informado");
+      if(result.status==="approved"){cart=[];updateCart();}
+     }catch(error){
+      status.textContent="Falha ao enviar pagamento: "+(error.message||"erro de conexão")+". Não tente pagar novamente ainda; confira sua conexão e nos informe esta mensagem.";
+      throw error;
+     }
     },
     onError:()=>{status.textContent="O formulário de pagamento apresentou um erro. Feche e tente novamente.";}
    }
