@@ -36,6 +36,9 @@ const products=[
 products.forEach((p,i)=>{p.id=["jordan","adidas_big_logo","zara_peruana","nike_club","puma","nike_icon","zara_polo","nike_polo_red","jordan_shorts_black","jordan_shorts_white","nike_dri_fit_club","nike_dri_fit","jordan_shorts_red","puma_dri_fit","adidas_dri_fit","nike_fleece_shorts","lacoste_slide_black","lacoste_slide_off","lacoste_cap"][i]; const shirts=["https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=85","https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=800&q=85","https://images.unsplash.com/photo-1581655850462-4e9a9c4e9e7c?auto=format&fit=crop&w=800&q=85"];p.img=p.c==="Camisetas"?shirts[i%shirts.length]:p.c==="Bermudas"?"https://images.tcdn.com.br/img/img_prod/1317970/nike_shorts_masculino_preto_performance_e_leveza_58435_1_0628d97ee05a730fbac44d03631f8da2.jpg":p.c==="Chinelos"?"https://www.muji.com/public/media/img/item/4550583525934_org.jpg?im=Resize%2Cwidth%3D1260":"https://images.unsplash.com/photo-1588850561407-ed78c282e89b?auto=format&fit=crop&w=800&q=85";});
 const categories=["Todos","Camisetas","Bermudas","Conjuntos","Moletons","Tênis","Jeans","Chinelos","Bonés","Cintos","Carteiras"];
 let selected="Todos",cart=[];
+const testMode=new URLSearchParams(location.search).get("modo")==="teste";
+const MP_PUBLIC_KEY=testMode?"TEST-28f39e6c-3a97-4918-bd96-07f0f73adb85":"APP_USR-1fe20135-2aa3-4e3b-9206-f622b97fdf57";
+if(testMode){const warning=document.createElement("div");warning.textContent="AMBIENTE DE TESTE — não use cartão real.";warning.style.cssText="position:sticky;top:0;z-index:50;background:#8b1e1e;color:white;text-align:center;padding:10px;font-weight:bold";document.body.prepend(warning);}
 const apparelStock={P:20,M:40,G:50,GG:40};
 const sandalStock={"37":15,"38":20,"39":30,"40":35,"41":30,"42":20};
 function variants(p){if(p.c==="Camisetas"||p.c==="Bermudas")return Object.entries(apparelStock);if(p.c==="Chinelos")return Object.entries(sandalStock);return [["Único",150]];}
@@ -59,7 +62,7 @@ async function checkout(){
  try{
   if(!window.MercadoPago) throw new Error("Não foi possível carregar o Mercado Pago. Atualize a página e tente novamente.");
   const amount=Number((cart.reduce((sum,item)=>sum+item.p,0)+10).toFixed(2));
-  const mp=new MercadoPago("APP_USR-1fe20135-2aa3-4e3b-9206-f622b97fdf57",{locale:"pt-BR"});
+  const mp=new MercadoPago(MP_PUBLIC_KEY,{locale:"pt-BR"});
   const bricks=mp.bricks();
   paymentBrickController=await bricks.create("cardPayment","cardPaymentBrick_container",{
    initialization:{amount},
@@ -68,7 +71,7 @@ async function checkout(){
     onSubmit:async(formData)=>{
      status.textContent="Enviando pagamento ao Mercado Pago...";
      const items=cart.map(item=>({id:products[item.i].id,quantity:1}));
-     const response=await fetch("/api/process_payment",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...formData,items})});
+     const response=await fetch(testMode?"/api/test_payment":"/api/process_payment",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...formData,items})});
      const result=await response.json();
      if(!response.ok) throw new Error(result.details||result.error||"Não foi possível processar o pagamento.");
      status.textContent="Pagamento: "+result.status+" ("+result.status_detail+"). "+result.message+"\nNúmero: "+result.id;
