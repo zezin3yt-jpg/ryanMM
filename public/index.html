@@ -50,7 +50,7 @@ function removeItem(i){cart.splice(i,1);updateCart()}
 function openCart(){document.getElementById("drawer").classList.add("open")}function closeCart(){document.getElementById("drawer").classList.remove("open")}
 let paymentBrickController=null;
 function closePayment(){document.getElementById("paymentModal").classList.remove("open");if(paymentBrickController){paymentBrickController.unmount();paymentBrickController=null;}document.getElementById("cardPaymentBrick_container").innerHTML="";}
-async function checkout(){
+async async function checkout(){
  if(!cart.length){alert("Sua sacola está vazia.");return;}
  closeCart();
  document.getElementById("paymentModal").classList.add("open");
