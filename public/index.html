@@ -81,3 +81,6 @@ async async function checkout(){
 }
 function updateCart(){document.getElementById("count").textContent=cart.length;document.getElementById("cartitems").innerHTML=cart.length?cart.map((x,i)=>'<div class="cartrow"><span>'+x.n+'<br>Tamanho: '+x.size+'<br><b>'+money(x.p)+'</b></span><button class="remove" onclick="removeItem('+i+')">Remover</button></div>').join(""):'<p>Sua sacola está vazia.</p>';const subtotal=cart.reduce((s,x)=>s+x.p,0);const freight=cart.length?10:0;document.getElementById("shipping").textContent=money(freight);document.getElementById("total").textContent="Total: "+money(subtotal+freight)}
 render();updateCart();
+</script>
+</body>
+</html>
