@@ -9,3 +9,8 @@ ALLOWED_ORIGIN = "https://ryanmm.ryanhenriquezn00.workers.dev"
 directory = "./public"
 binding = "ASSETS"
 run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ryan-mm-pedidos"
+database_id = "051528f7-a81c-4c18-83d1-fd824b5b7661"
