@@ -78,9 +78,15 @@ export default {
         return json({ error: "Assinatura inválida." }, 401);
       }
       try {
-        const mpResponse = await fetch("https://api.mercadopago.com/v1/payments/" + encodeURIComponent(paymentId), {
+        let mpResponse = await fetch("https://api.mercadopago.com/v1/payments/" + encodeURIComponent(paymentId), {
           headers: { "Authorization": "Bearer " + env.MP_ACCESS_TOKEN }
         });
+        // Pagamentos de teste pertencem ao ambiente TEST; tente a credencial de teste se a produção não localizar.
+        if (!mpResponse.ok && env.MP_ACCESS_TOKEN_TEST) {
+          mpResponse = await fetch("https://api.mercadopago.com/v1/payments/" + encodeURIComponent(paymentId), {
+            headers: { "Authorization": "Bearer " + env.MP_ACCESS_TOKEN_TEST }
+          });
+        }
         if (!mpResponse.ok) return json({ error: "Não foi possível consultar o pagamento." }, 502);
         const payment = await mpResponse.json();
         await env.DB.prepare(
@@ -89,6 +95,54 @@ export default {
         return json({ received: true });
       } catch {
         return json({ error: "Falha ao atualizar o pedido." }, 500);
+      }
+    }
+
+    if (url.pathname === "/api/test_payment") {
+      if (request.method !== "POST") return json({ error: "Método não permitido" }, 405);
+      if (!env.MP_ACCESS_TOKEN_TEST) return json({ error: "Credencial de teste não configurada." }, 503);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Dados inválidos." }, 400); }
+      const { token, payment_method_id, installments, payer, items } = body || {};
+      if (!token || !payment_method_id || !payer?.email || !Array.isArray(items) || !items.length) {
+        return json({ error: "Preencha os dados do cartão de teste, e-mail e produtos." }, 400);
+      }
+      let subtotal = 0;
+      for (const item of items) {
+        const price = PRODUCTS[item.id];
+        const quantity = Number(item.quantity);
+        if (!price || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+          return json({ error: "Produto ou quantidade inválida." }, 400);
+        }
+        subtotal += price * quantity;
+      }
+      const amount = Number((subtotal + SHIPPING).toFixed(2));
+      const idempotencyKey = crypto.randomUUID();
+      const paymentPayload = {
+        token, transaction_amount: amount, installments: Number(installments) || 1,
+        payment_method_id,
+        payer: { email: String(payer.email).trim(), identification: payer.identification },
+        description: "Teste de pagamento RYAN MM",
+        external_reference: "RYAN-MM-TEST-" + idempotencyKey
+      };
+      try {
+        const response = await fetch("https://api.mercadopago.com/v1/payments", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + env.MP_ACCESS_TOKEN_TEST,
+            "Content-Type": "application/json",
+            "X-Idempotency-Key": idempotencyKey
+          },
+          body: JSON.stringify(paymentPayload)
+        });
+        const result = await response.json();
+        if (!response.ok) return json({ error: result.message || "Falha no pagamento de teste.", details: result.cause?.[0]?.description }, response.status);
+        return json({
+          id: result.id, status: result.status, status_detail: result.status_detail,
+          message: "Pagamento de TESTE enviado. Nenhuma cobrança real foi feita."
+        });
+      } catch {
+        return json({ error: "Não foi possível comunicar com o ambiente de teste do Mercado Pago." }, 502);
       }
     }
 
