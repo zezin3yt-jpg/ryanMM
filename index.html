@@ -13,7 +13,7 @@
 @media(max-width:800px){.links{display:none}.grid{grid-template-columns:repeat(2,1fr);gap:10px}.photo{height:180px}.banner{min-height:280px;padding:28px}.head{padding:14px 16px}.wrap{padding-left:14px;padding-right:14px}.hero{padding:0 14px}.sectionhead h2{font-size:20px}}
 </style></head>
 <body>
-<div class="top">5% DE DESCONTO NO PIX • MODA MASCULINA</div>
+<div class="top">FRETE FIXO R$ 10,00 PARA TODO O BRASIL • 5% DE DESCONTO NO PIX</div>
 <header class="header"><div class="head"><a class="logo" href="#">RYAN <span>MM</span></a><nav class="links"><a href="#inicio">Início</a><a href="#produtos">Produtos</a><a href="#departamentos">Departamentos</a></nav><button class="cartbtn" onclick="openCart()">SACOLA (<span id="count">0</span>)</button></div></header>
 <section class="hero" id="inicio"><div class="banner"><div><small>ESTILO • ATITUDE • PRESENÇA</small><h1>SEU ESTILO.<br>SUAS REGRAS.</h1><p>As novidades da moda masculina estão aqui.</p><a href="#produtos">VER PRODUTOS</a></div></div></section>
 <main class="wrap">
@@ -24,7 +24,7 @@
 <div class="grid" id="grid"></div>
 </main>
 <footer class="footer"><b>RYAN MM</b><p>MODA MASCULINA</p><p>© 2026 RYAN MM. Todos os direitos reservados.</p></footer>
-<div class="drawer" id="drawer" onclick="if(event.target===this)closeCart()"><div class="panel"><div class="paneltop"><h2>SUA SACOLA</h2><button class="close" onclick="closeCart()">×</button></div><div id="cartitems"></div><div class="total" id="total">Total: R$ 0,00</div><button class="checkout" onclick="checkout()">CONTINUAR COMPRA</button><p class="notice">O pagamento e o cálculo de frete serão ativados na próxima etapa, após a configuração segura do Mercado Pago e do envio.</p></div></div>
+<div class="drawer" id="drawer" onclick="if(event.target===this)closeCart()"><div class="panel"><div class="paneltop"><h2>SUA SACOLA</h2><button class="close" onclick="closeCart()">×</button></div><div id="cartitems"></div><div class="cartrow"><span>Frete fixo para todo o Brasil</span><b id="shipping">R$ 0,00</b></div><div class="total" id="total">Total: R$ 0,00</div><button class="checkout" onclick="checkout()">CONTINUAR COMPRA</button><p class="notice">Frete promocional fixo de R$ 10,00 para todo o Brasil. O valor é acrescentado uma vez por pedido. O pagamento online ainda será configurado.</p></div></div>
 <script>
 const products=[
 {n:"CAMISETA PREMIUM JORDAN",p:62.99,c:"Camisetas"},{n:"CAMISETA PREMIUM ADIDAS BIG LOGO PRETA",p:59.99,c:"Camisetas"},{n:"CAMISETA PERUANA ZARA LISA",p:79.99,c:"Camisetas"},{n:"CAMISETA PREMIUM NIKE CLUB PRETA",p:54.99,c:"Camisetas"},{n:"CAMISETA PREMIUM PUMA",p:54.99,c:"Camisetas"},{n:"CAMISETA PREMIUM NIKE ICON",p:54.99,c:"Camisetas"},{n:"CAMISETA POLO TEXTURIZADA ZARA",p:94.50,c:"Camisetas"},{n:"CAMISETA POLO NIKE CLUB VERMELHA",p:79.99,c:"Camisetas"},
@@ -46,7 +46,7 @@ function removeItem(i){cart.splice(i,1);updateCart()}
 function openCart(){document.getElementById("drawer").classList.add("open")}function closeCart(){document.getElementById("drawer").classList.remove("open")}
 function checkout(){alert("A loja está na primeira etapa. Vamos configurar o checkout seguro do Mercado Pago antes de receber pagamentos.");}
 render();updateCart();
-</script></body></htmlfunction updateCart(){document.getElementById("count").textContent=cart.length;document.getElementById("cartitems").innerHTML=cart.length?cart.map((x,i)=>'<div class="cartrow"><span>'+x.n+'<br>Tamanho: '+x.size+'<br><b>'+money(x.p)+'</b></span><button class="remove" onclick="removeItem('+i+')">Remover</button></div>').join(""):'<p>Sua sacola está vazia.</p>';document.getElementById("total").textContent="Total: "+money(cart.reduce((s,x)=>s+x.p,0))}
+</script></body></htmlfunction updateCart(){document.getElementById("count").textContent=cart.length;document.getElementById("cartitems").innerHTML=cart.length?cart.map((x,i)=>'<div class="cartrow"><span>'+x.n+'<br>Tamanho: '+x.size+'<br><b>'+money(x.p)+'</b></span><button class="remove" onclick="removeItem('+i+')">Remover</button></div>').join(""):'<p>Sua sacola está vazia.</p>';const subtotal=cart.reduce((s,x)=>s+x.p,0);const freight=cart.length?10:0;document.getElementById("shipping").textContent=money(freight);document.getElementById("total").textContent="Total: "+money(subtotal+freight)}
 function openCart(){document.getElementById("drawer").classList.add("open")}function closeCart(){document.getElementById("drawer").classList.remove("open")}
 function checkout(){alert("A loja está na primeira etapa. Vamos configurar o checkout seguro do Mercado Pago antes de receber pagamentos.");}
 render();updateCart();
