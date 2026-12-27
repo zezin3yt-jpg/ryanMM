@@ -39,7 +39,10 @@ export default {
         headers: { ...corsHeaders(request, env), "content-type": "application/json" }
       });
     }
-    if (url.pathname !== "/api/process_payment") return json({ error: "Não encontrado" }, 404);
+    if (url.pathname !== "/api/process_payment") {
+      if (!url.pathname.startsWith("/api/") && env.ASSETS) return env.ASSETS.fetch(request);
+      return json({ error: "Não encontrado" }, 404);
+    }
     if (request.method !== "POST") return json({ error: "Método não permitido" }, 405);
     if (!env.MP_ACCESS_TOKEN) return json({ error: "Pagamento ainda não configurado no servidor." }, 503);
 
