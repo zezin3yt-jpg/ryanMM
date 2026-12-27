@@ -61,6 +61,7 @@ export default {
       return new Response(JSON.stringify({
         ok: true,
         paymentConfigured: Boolean(env.MP_ACCESS_TOKEN),
+        testPaymentConfigured: Boolean(env.MP_ACCESS_TOKEN_TEST),
         databaseConfigured: Boolean(env.DB),
         webhookConfigured: Boolean(env.MP_WEBHOOK_SECRET)
       }), {
