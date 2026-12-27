@@ -100,20 +100,21 @@ export default {
     }
 
     if (url.pathname === "/api/test_payment") {
-      if (request.method !== "POST") return json({ error: "Método não permitido" }, 405);
-      if (!env.MP_ACCESS_TOKEN_TEST) return json({ error: "Credencial de teste não configurada." }, 503);
+      const testJson = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders(request, env), "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+      if (request.method !== "POST") return testJson({ error: "Método não permitido" }, 405);
+      if (!env.MP_ACCESS_TOKEN_TEST) return testJson({ error: "Credencial de teste não configurada." }, 503);
       let body;
-      try { body = await request.json(); } catch { return json({ error: "Dados inválidos." }, 400); }
+      try { body = await request.json(); } catch { return testJson({ error: "Dados inválidos." }, 400); }
       const { token, payment_method_id, installments, payer, items } = body || {};
       if (!token || !payment_method_id || !payer?.email || !Array.isArray(items) || !items.length) {
-        return json({ error: "Preencha os dados do cartão de teste, e-mail e produtos." }, 400);
+        return testJson({ error: "Preencha os dados do cartão de teste, e-mail e produtos." }, 400);
       }
       let subtotal = 0;
       for (const item of items) {
         const price = PRODUCTS[item.id];
         const quantity = Number(item.quantity);
         if (!price || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
-          return json({ error: "Produto ou quantidade inválida." }, 400);
+          return testJson({ error: "Produto ou quantidade inválida." }, 400);
         }
         subtotal += price * quantity;
       }
@@ -137,13 +138,13 @@ export default {
           body: JSON.stringify(paymentPayload)
         });
         const result = await response.json();
-        if (!response.ok) return json({ error: result.message || "Falha no pagamento de teste.", details: result.cause?.[0]?.description }, response.status);
-        return json({
+        if (!response.ok) return testJson({ error: result.message || "Falha no pagamento de teste.", details: result.cause?.[0]?.description }, response.status);
+        return testJson({
           id: result.id, status: result.status, status_detail: result.status_detail,
           message: "Pagamento de TESTE enviado. Nenhuma cobrança real foi feita."
         });
       } catch {
-        return json({ error: "Não foi possível comunicar com o ambiente de teste do Mercado Pago." }, 502);
+        return testJson({ error: "Não foi possível comunicar com o ambiente de teste do Mercado Pago." }, 502);
       }
     }
 
