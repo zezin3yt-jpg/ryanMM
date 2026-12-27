@@ -28,6 +28,29 @@ function json(data, status = 200) {
   });
 }
 
+async function validWebhookSignature(request, url, secret) {
+  const signature = request.headers.get("x-signature") || "";
+  const requestId = request.headers.get("x-request-id") || "";
+  const parts = Object.fromEntries(signature.split(",").map(part => {
+    const [key, ...value] = part.trim().split("=");
+    return [key, value.join("=")];
+  }));
+  const ts = parts.ts;
+  const received = parts.v1;
+  const dataId = (url.searchParams.get("data.id") || url.searchParams.get("id") || "").toLowerCase();
+  if (!ts || !received || !requestId || !dataId) return false;
+  const manifest = `id:${dataId};request-id:${requestId};ts:${ts};`;
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(manifest));
+  const expected = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+  if (expected.length !== received.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ received.charCodeAt(i);
+  return diff === 0;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -35,16 +58,47 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(request, env) });
     }
     if (url.pathname === "/api/health" && request.method === "GET") {
-      return new Response(JSON.stringify({ ok: true, paymentConfigured: Boolean(env.MP_ACCESS_TOKEN) }), {
+      return new Response(JSON.stringify({
+        ok: true,
+        paymentConfigured: Boolean(env.MP_ACCESS_TOKEN),
+        databaseConfigured: Boolean(env.DB),
+        webhookConfigured: Boolean(env.MP_WEBHOOK_SECRET)
+      }), {
         headers: { ...corsHeaders(request, env), "content-type": "application/json" }
       });
     }
+
+    if (url.pathname === "/api/webhook" && request.method === "POST") {
+      if (!env.MP_ACCESS_TOKEN || !env.DB || !env.MP_WEBHOOK_SECRET) {
+        return json({ error: "Webhook ainda não configurado." }, 503);
+      }
+      const paymentId = url.searchParams.get("data.id") || url.searchParams.get("id");
+      if (!paymentId) return json({ error: "Identificador do pagamento ausente." }, 400);
+      if (!(await validWebhookSignature(request, url, env.MP_WEBHOOK_SECRET))) {
+        return json({ error: "Assinatura inválida." }, 401);
+      }
+      try {
+        const mpResponse = await fetch("https://api.mercadopago.com/v1/payments/" + encodeURIComponent(paymentId), {
+          headers: { "Authorization": "Bearer " + env.MP_ACCESS_TOKEN }
+        });
+        if (!mpResponse.ok) return json({ error: "Não foi possível consultar o pagamento." }, 502);
+        const payment = await mpResponse.json();
+        await env.DB.prepare(
+          "UPDATE pedidos SET status = ?, status_detail = ? WHERE pagamento_id = ?"
+        ).bind(payment.status || "unknown", payment.status_detail || null, String(payment.id)).run();
+        return json({ received: true });
+      } catch {
+        return json({ error: "Falha ao atualizar o pedido." }, 500);
+      }
+    }
+
     if (url.pathname !== "/api/process_payment") {
       if (!url.pathname.startsWith("/api/") && env.ASSETS) return env.ASSETS.fetch(request);
       return json({ error: "Não encontrado" }, 404);
     }
     if (request.method !== "POST") return json({ error: "Método não permitido" }, 405);
     if (!env.MP_ACCESS_TOKEN) return json({ error: "Pagamento ainda não configurado no servidor." }, 503);
+    if (!env.DB) return json({ error: "Banco de pedidos não conectado." }, 503);
 
     let body;
     try { body = await request.json(); } catch { return json({ error: "Dados inválidos." }, 400); }
@@ -86,10 +140,23 @@ export default {
       if (!response.ok) {
         return json({ error: result.message || "O Mercado Pago não aprovou a solicitação.", details: result.cause?.[0]?.description }, response.status);
       }
+      let orderSaved = false;
+      try {
+        await env.DB.prepare(
+          "INSERT INTO pedidos (pagamento_id, status, status_detail, valor, email, itens) VALUES (?, ?, ?, ?, ?, ?)"
+        ).bind(
+          String(result.id), result.status || "unknown", result.status_detail || null,
+          amount, String(payer.email).trim(), JSON.stringify(items)
+        ).run();
+        orderSaved = true;
+      } catch {
+        // Não esconda o resultado do pagamento se a gravação do pedido falhar.
+      }
       return json({
         id: result.id,
         status: result.status,
         status_detail: result.status_detail,
+        orderSaved,
         message: result.status === "approved" ? "Pagamento aprovado." : "Pagamento enviado para análise."
       });
     } catch {
